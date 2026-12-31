@@ -20,7 +20,7 @@ loaded into the quickfix list, which is even faster than keyboard navigation wit
 1. Install the plugin.
 2. Put your changes in the quickfix list, with [the script below](#from-a-git-diff-to-the-quickfix-list)
    or with [gitsigns](https://github.com/lewis6991/gitsigns.nvim): `:Gitsigns setqflist all`.
-3. `:SS` and scroll. `:SS` again gives the wheel back. You can [bind it to a key](#install).
+3. `:SS` and scroll. `:SS` again gives the wheel back. You can [rename it or add a key](#install).
 
 It works on any quickfix list (search results, diagnostics), one entry per notch.
 
@@ -35,10 +35,11 @@ With [lazy.nvim](https://github.com/folke/lazy.nvim):
 { "jeffvandyke/scroll-to-review" }
 ```
 
-To toggle with a key as well as `:SS`, name one (there is no default):
+To rename the command (`:SS` by default) or add a key that does the same (there is none by
+default), set either or both:
 
 ```lua
-{ "jeffvandyke/scroll-to-review", opts = { key = "<leader>ss" } }
+{ "jeffvandyke/scroll-to-review", opts = { command = "Review", key = "<leader>ss" } }
 ```
 
 With Neovim's own packages:
@@ -48,10 +49,10 @@ git clone https://github.com/jeffvandyke/scroll-to-review \
   ~/.local/share/nvim/site/pack/plugins/start/scroll-to-review
 ```
 
-and, for the key, in your `init.lua`:
+and, for those options, in your `init.lua`:
 
 ```lua
-require("scroll-to-review").setup({ key = "<leader>ss" })
+require("scroll-to-review").setup({ command = "Review", key = "<leader>ss" })
 ```
 
 ## From a git diff to the quickfix list
@@ -99,7 +100,7 @@ qf=$(mktemp) || exit 1
   }' >"$qf"
 
 if [ -s "$qf" ]; then
-  nvim -q "$qf" -c 'copen | wincmd p' -c 'silent! SS'
+  nvim -q "$qf" -c 'copen | wincmd p' -c 'silent! lua require("scroll-to-review").toggle()'
 else
   echo "review: nothing changed since $base"
 fi
