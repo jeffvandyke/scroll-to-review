@@ -20,14 +20,14 @@ loaded into the quickfix list, which is even faster than keyboard navigation wit
 1. Install the plugin.
 2. Put your changes in the quickfix list, with [the script below](#from-a-git-diff-to-the-quickfix-list)
    or with [gitsigns](https://github.com/lewis6991/gitsigns.nvim): `:Gitsigns setqflist all`.
-3. `:SS` and scroll. `:SS` again gives the wheel back.
+3. `:SS` and scroll. `:SS` again gives the wheel back. You can [bind it to a key](#install).
 
 It works on any quickfix list (search results, diagnostics), one entry per notch.
 
 ## Install
 
 Needs Neovim 0.10 or newer (developed on 0.13) with the mouse enabled, which is the default. No
-dependencies and nothing to configure.
+dependencies, and no configuration needed.
 
 With [lazy.nvim](https://github.com/folke/lazy.nvim):
 
@@ -35,11 +35,23 @@ With [lazy.nvim](https://github.com/folke/lazy.nvim):
 { "jeffvandyke/scroll-to-review" }
 ```
 
+To toggle with a key as well as `:SS`, name one (there is no default):
+
+```lua
+{ "jeffvandyke/scroll-to-review", opts = { key = "<leader>ss" } }
+```
+
 With Neovim's own packages:
 
 ```sh
 git clone https://github.com/jeffvandyke/scroll-to-review \
   ~/.local/share/nvim/site/pack/plugins/start/scroll-to-review
+```
+
+and, for the key, in your `init.lua`:
+
+```lua
+require("scroll-to-review").setup({ key = "<leader>ss" })
 ```
 
 ## From a git diff to the quickfix list

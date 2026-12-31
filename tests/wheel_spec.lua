@@ -40,4 +40,19 @@ return {
 		H.eq("", s.eval("maparg('<ScrollWheelDown>', 'n')"))
 		H.eq(1, s.down().idx)
 	end) },
+	{ "setup's key toggles like :SS", short_hunks(function(s)
+		s.command([[lua require("scroll-to-review").setup({ key = "gs" })]])
+		local function press()
+			s.command([[silent execute "normal gs"]])
+			return s.eval("maparg('<ScrollWheelDown>', 'n')") ~= ""
+		end
+		H.eq(false, press(), "wheel taken")
+		H.eq(true, press(), "wheel taken")
+	end) },
+	{ "setup without a key maps nothing", short_hunks(function(s)
+		local count = "len(nvim_get_keymap('n'))"
+		local before = s.eval(count)
+		s.command([[lua require("scroll-to-review").setup({})]])
+		H.eq(before, s.eval(count))
+	end) },
 }
