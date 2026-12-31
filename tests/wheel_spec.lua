@@ -40,6 +40,27 @@ return {
 		H.eq("", s.eval("maparg('<ScrollWheelDown>', 'n')"))
 		H.eq(1, s.down().idx)
 	end) },
+	{ "turning it off restores your own wheel mappings", short_hunks(function(s)
+		s.command("silent SS")
+		s.command("nnoremap <ScrollWheelDown> <Cmd>let g:mine = 1<CR>")
+		s.command([[lua vim.keymap.set({ "n", "x" }, "<ScrollWheelUp>", function() end, { desc = "mine" })]])
+		s.command("noremap <S-ScrollWheelUp> k")
+		local maps = "map(['n','x'], {_, m -> map(['<ScrollWheelDown>','<ScrollWheelUp>'], "
+			.. "{_, k -> [maparg(k, m, 0, 1)->get('rhs'), maparg(k, m, 0, 1)->get('desc')]})})"
+		local before = s.eval(maps)
+		s.command("silent SS")
+		s.command("silent SS")
+		H.eq(before, s.eval(maps))
+		s.down()
+		H.eq(1, s.eval("g:mine"))
+	end) },
+	{ "a mapping for every mode comes back too", short_hunks(function(s)
+		s.command("silent SS")
+		s.command("noremap <ScrollWheelDown> j")
+		s.command("silent SS")
+		s.command("silent SS")
+		H.eq({ "j", "j", "j" }, s.eval("map(['n','x','o'], {_, m -> maparg('<ScrollWheelDown>', m)})"))
+	end) },
 	{ "setup's key toggles like :SS", short_hunks(function(s)
 		s.command([[lua require("scroll-to-review").setup({ key = "gs" })]])
 		local function press()

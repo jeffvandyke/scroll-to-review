@@ -70,6 +70,35 @@ return {
 			"-c", "qa!")
 		H.eq({ "edit.txt", "edit.txt", "-", "yarn.lock", "new file.txt" }, vim.json.decode(got:match("%[.*%]")))
 	end },
+	{ "changes with no line to jump to are still listed", function()
+		local qf, out = review(function(dir, git)
+			H.write(dir .. "/run me.sh", ten)
+			vim.fn.writefile({ "x\ny" }, dir .. "/data.bin", "b") -- "\n" in an item is a NUL byte
+			commit_all(git)
+			vim.fn.setfperm(dir .. "/run me.sh", "rwxr-xr-x")
+			vim.fn.writefile({ "x\nz" }, dir .. "/data.bin", "b")
+			vim.fn.writefile({}, dir .. "/empty")
+			git("init", "-q", "inner")
+			H.write(dir .. "/inner/f", ten)
+		end)
+		H.eq({
+			"no lines to show: data.bin",
+			"no lines to show: run me.sh",
+			"no lines to show: empty",
+			"no lines to show: inner/",
+		}, qf)
+		H.eq("", out.stderr)
+	end },
+	{ "a textconv filter doesn't move the line numbers", function()
+		local qf = review(function(dir, git)
+			H.write(dir .. "/.gitattributes", { "*.up diff=up" })
+			H.write(dir .. "/a.up", ten)
+			git("config", "diff.up.textconv", "sed p")
+			commit_all(git)
+			H.write(dir .. "/a.up", changed)
+		end)
+		H.eq({ "a.up:2:hunk +1 -1 ", "a.up:11:hunk +1 -0 " }, qf)
+	end },
 	{ "says so when nothing changed", function()
 		local qf, out = review(function(dir, git)
 			H.write(dir .. "/a.txt", ten)

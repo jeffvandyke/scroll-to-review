@@ -17,6 +17,7 @@ local on = false
 local burst ---@type integer? events so far in the notch being collected
 local last_notch = 0 ---@type integer hrtime when the last notch was done
 local reading ---@type integer? quickfix index of the hunk the wheel is scrolling
+local replaced = {} ---@type table[] the wheel mappings ours took the place of
 
 local function step(down)
 	-- At either end of the list the command fails: stay where we are.
@@ -57,18 +58,38 @@ local function on_wheel(down)
 	end, BURST_MS)
 end
 
+local function global_map(mode, key)
+	for _, map in ipairs(vim.api.nvim_get_keymap(mode)) do
+		if map.lhs == key then
+			return map
+		end
+	end
+end
+
 ---Take over the mouse wheel, or give it back.
 ---@return boolean on whether the wheel now reviews the quickfix list
 function M.toggle()
 	on = not on
 	reading = nil
-	for key, down in pairs(wheel) do
-		if on then
+	if on then
+		-- Look before mapping anything: one mapping can cover both modes.
+		replaced = {}
+		for key in pairs(wheel) do
+			for _, mode in ipairs({ "n", "x" }) do
+				replaced[#replaced + 1] = global_map(mode, key)
+			end
+		end
+		for key, down in pairs(wheel) do
 			vim.keymap.set({ "n", "x" }, key, function()
 				on_wheel(down)
 			end, { desc = "Wheel: review, " .. (down and "forwards" or "backwards") })
-		else
+		end
+	else
+		for key in pairs(wheel) do
 			vim.keymap.del({ "n", "x" }, key)
+		end
+		for _, map in ipairs(replaced) do
+			vim.fn.mapset(map)
 		end
 	end
 	return on

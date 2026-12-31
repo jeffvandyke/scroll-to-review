@@ -13,7 +13,7 @@ its task, just to stay aware of the codebase and provide feedback as needed with
 Right now, with this plugin, I can simply scroll my mouse and see all of the changes within a diff
 (even changes that don't fit on a screen), in an easy-to-navigate way, scrolling through all hunks
 loaded into the quickfix list, which is even faster than keyboard navigation with unimpaired's
-`[q`, `]q` bindings. Maybe you'll find it useful as well!
+`[q`, `]q` bindings (built into Neovim since 0.11). Maybe you'll find it useful as well!
 
 ## Quick start
 
@@ -26,7 +26,7 @@ It works on any quickfix list (search results, diagnostics), one entry per notch
 
 ## Install
 
-Needs Neovim 0.10 or newer (developed on 0.13) with the mouse enabled, which is the default. No
+Needs Neovim 0.10 or newer (tested on 0.10 and 0.13) with the mouse enabled, which is the default. No
 dependencies, and no configuration needed.
 
 With [lazy.nvim](https://github.com/folke/lazy.nvim):
@@ -65,13 +65,14 @@ uncommitted work; `review "$(git merge-base main HEAD)"` opens everything on you
 #!/bin/sh
 # review [<commit>]: open everything changed since <commit> in Neovim, one quickfix entry
 # per hunk. The default, HEAD, is your uncommitted work. Untracked files count as new.
+# Changes with no line to jump to are listed too, and the wheel skips them.
 base=${1:-HEAD}
 cd "$(git rev-parse --show-toplevel)" || exit 1
 git rev-parse --verify --quiet "$base^{commit}" >/dev/null ||
   { echo "review: no commit '$base'" >&2; exit 1; }
 
 hunks() {
-  git -c core.quotepath=off diff -U0 --no-renames --no-ext-diff --no-color \
+  git -c core.quotepath=off diff -U0 --no-renames --no-ext-diff --no-textconv --no-color \
     --src-prefix=a/ --dst-prefix=b/ "$@"
 }
 
@@ -79,16 +80,25 @@ qf=$(mktemp) || exit 1
 {
   hunks "$base"
   git -c core.quotepath=off ls-files --others --exclude-standard |
-    while IFS= read -r f; do hunks --no-index -- /dev/null "$f"; done
+    while IFS= read -r f; do
+      case $f in
+        */) echo "diff --git a/$f b/$f" ;; # a repository inside this one
+        *) hunks --no-index -- /dev/null "$f" ;;
+      esac
+    done
 } | awk '
-  /^diff /             { header = 1 }
+  # A binary file, a mode change or an empty file has no "@@" line to make an entry from.
+  function unlisted() { if (name != "") print "no lines to show: " name; name = "" }
+  END                  { unlisted() }
+  /^diff /             { unlisted(); header = 1; name = substr($0, 14, (length($0) - 16) / 2) }
   header && /^--- a\// { gone = substr($0, 7); sub(/\t$/, "", gone) }
   header && /^\+\+\+ / {
     file = substr($0, 7); sub(/\t$/, "", file)
-    if ($2 == "/dev/null") { print "deleted: " gone; file = "" }
+    if ($2 == "/dev/null") { print "deleted: " gone; file = name = "" }
   }
   /^@@ / {
     header = 0
+    name = ""
     if (file == "") next
     # A lockfile only needs to be seen to have changed: one entry.
     if (file ~ /(\.lock|-lock\.(json|yaml)|go\.sum)$/ && seen[file]++) next
@@ -137,8 +147,9 @@ The plugin learns a hunk's height from the entry's `end_lnum`, or from its text:
   once the view can't go higher.
 - **Wrapped lines** count by the screen rows they take.
 - **Several hunks in one file** are each their own stop.
-- In the script: untracked files, deleted files (listed, and skipped by the wheel), names with
-  spaces, and lockfiles (one entry each).
+- In the script: untracked files, names with spaces, and lockfiles (one entry each). Deleted,
+  binary and empty files and mode changes are listed, and skipped by the wheel.
+- **Your own wheel mappings** come back when you turn it off.
 
 ## Limits
 
