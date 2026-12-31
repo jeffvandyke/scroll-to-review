@@ -141,3 +141,7 @@ The plugin learns a hunk's height from the entry's `end_lnum`, or from its text:
 nvim -l tests/run.lua    # tests: Neovim and git only
 python3 demo/record.py   # re-record the demo: needs Pillow, msgpack and gitsigns.nvim
 ```
+
+## Contributing and license
+
+Adapt it as you like; issues and pull requests are welcome. [MIT licensed](LICENSE).
